@@ -41,6 +41,12 @@ public class RoomGenerator : MonoBehaviour
     [SerializeField] private bool _showGrid = true;
     [SerializeField] private bool _showCoordinates = true;
 
+    [Header("Room Prefabs")]
+    [SerializeField] private RoomInstance _roomPrefab;
+    [SerializeField] private Transform _generatedRoot;
+
+    private readonly Dictionary<Vector2Int, RoomInstance> _roomInstances = new();
+
     [System.Serializable]
     public class RoomNode
     {
@@ -107,22 +113,20 @@ public class RoomGenerator : MonoBehaviour
 
         List<BranchTip> branches = new List<BranchTip>();
 
-        foreach (Vector2Int direction in _directions)
+        Vector2Int firstDirection = _directions[Random.Range(0, _directions.Length)];
+
+        Vector2Int secondDirection = Random.value < 0.5f
+            ? GetLeft(firstDirection)
+            : GetRight(firstDirection);
+
+        Vector2Int[] startDirections = { firstDirection, secondDirection };
+
+        foreach (Vector2Int direction in startDirections)
         {
-            if (Random.value > 0.65f)
+            if (!TryCreateRoom(startRoom, direction, out RoomNode newRoom))
                 continue;
 
-            if (IsValidExpansion(startRoom, direction))
-            {
-                branches.Add(new BranchTip(startRoom, direction, 0, 0));
-            }
-        }
-
-        if (branches.Count == 0)
-        {
-            Vector2Int direction = _directions[Random.Range(0, _directions.Length)];
-
-            branches.Add(new BranchTip(startRoom, direction, 0, 0));
+            branches.Add(new BranchTip(newRoom, direction, 0, 0));
         }
 
         while (_rooms.Count < _roomCount && branches.Count > 0)
@@ -132,38 +136,54 @@ public class RoomGenerator : MonoBehaviour
 
             Vector2Int direction = GetBranchDirection(branch, out int straightCount, out int turnCount);
 
-            if (!TryCreateRoom(branch._room, direction, out RoomNode newRoom))
+        if (!TryCreateRoom(branch._room, direction, out RoomNode newRoom))
+        {
+            List<Vector2Int> alternatives = new List<Vector2Int>();
+
+            bool canGoStraight = branch._straightCount < _maxStraightLength;
+            bool canTurn = branch._turnCount < _maxConsecutiveTurns;
+
+            if (canGoStraight)
+                alternatives.Add(branch._direction);
+
+            if (canTurn)
             {
-                Vector2Int[] alternatives =
-                {
-                    GetLeft(branch._direction),
-                    GetRight(branch._direction),
-                    branch._direction
-                };
-
-                bool created = false;
-
-                foreach (Vector2Int alternative in alternatives)
-                {
-                    if (!TryCreateRoom(branch._room, alternative, out newRoom))
-                        continue;
-
-                    direction = alternative;
-                    straightCount = direction == branch._direction ? branch._straightCount + 1 : 0;
-
-                    turnCount = direction == branch._direction ? 0 : branch._turnCount + 1;
-
-                    created = true;
-                    break;
-                }
-
-                if (!created)
-                {
-                    branches.RemoveAt(branchIndex);
-                    continue;
-                }
+                alternatives.Add(GetLeft(branch._direction));
+                alternatives.Add(GetRight(branch._direction));
             }
 
+            for (int i = alternatives.Count - 1; i > 0; i--)
+            {
+                int randomIndex = Random.Range(0, i + 1);
+
+                Vector2Int temp = alternatives[i];
+                alternatives[i] = alternatives[randomIndex];
+                alternatives[randomIndex] = temp;
+            }
+
+            bool created = false;
+
+            foreach (Vector2Int alternative in alternatives)
+            {
+                if (!TryCreateRoom(branch._room, alternative, out newRoom))
+                    continue;
+
+                direction = alternative;
+
+                straightCount = direction == branch._direction ? branch._straightCount + 1 : 0;
+
+                turnCount = direction == branch._direction ? 0 : branch._turnCount + 1;
+
+                created = true;
+                break;
+            }
+
+            if (!created)
+            {
+                branches.RemoveAt(branchIndex);
+                continue;
+            }
+        }
             branches[branchIndex] = new BranchTip(newRoom, direction, straightCount, turnCount);
 
             if (Random.value < _branchChance && branches.Count < _roomCount)
@@ -178,6 +198,7 @@ public class RoomGenerator : MonoBehaviour
         }
 
         GenerateLoops();
+        BuildRooms();
 
 #if UNITY_EDITOR
         EditorUtility.SetDirty(this);
@@ -194,32 +215,25 @@ public class RoomGenerator : MonoBehaviour
         bool forceTurn = branch._straightCount >= _maxStraightLength;
         bool forceStraight = branch._turnCount >= _maxConsecutiveTurns;
 
-        if (forceStraight)
-        {
-            straightCount = branch._straightCount + 1;
-            turnCount = 0;
-            return currentDirection;
-        }
+        bool shouldTurn = false;
 
         if (forceTurn)
         {
-            Vector2Int direction = Random.value < 0.5f ? GetLeft(currentDirection) : GetRight(currentDirection);
-
-            straightCount = 0;
-            turnCount = branch._turnCount + 1;
-
-            return direction;
+            shouldTurn = true;
         }
-
-        if (Random.value < _continueDirectionChance)
+        else if (forceStraight)
         {
-            straightCount = branch._straightCount + 1;
-            turnCount = 0;
+            shouldTurn = false;
+        }
+        else
+        {
+            float totalChance = _continueDirectionChance + _turnChance;
+            float roll = Random.value * totalChance;
 
-            return currentDirection;
+            shouldTurn = roll >= _continueDirectionChance;
         }
 
-        if (Random.value < _turnChance)
+        if (shouldTurn)
         {
             straightCount = 0;
             turnCount = branch._turnCount + 1;
@@ -266,6 +280,9 @@ public class RoomGenerator : MonoBehaviour
         Vector2Int targetPosition = parent._gridPosition + direction;
 
         if (GetRoom(targetPosition) != null)
+            return false;
+
+        if (WouldCreateLongStraightLine(targetPosition, direction))
             return false;
 
         foreach (Vector2Int checkDirection in _directions)
@@ -327,6 +344,34 @@ public class RoomGenerator : MonoBehaviour
         }
     }
 
+    private bool WouldCreateLongStraightLine(Vector2Int position, Vector2Int direction)
+    {
+        int count = 1;
+
+        Vector2Int current = position - direction;
+
+        while (GetRoom(current) != null)
+        {
+            count++;
+            current -= direction;
+
+            if (count > _maxStraightLength + 1)
+                return true;
+        }
+
+        current = position + direction;
+
+        while (GetRoom(current) != null)
+        {
+            count++;
+            current += direction;
+
+            if (count > _maxStraightLength + 1)
+                return true;
+        }
+
+        return false;
+    }
     private bool HasConnection(RoomNode room, Vector2Int direction)
     {
         if (direction == Vector2Int.up)
@@ -390,4 +435,120 @@ public class RoomGenerator : MonoBehaviour
         Gizmos.color = Color.yellow;
         Gizmos.DrawSphere(position, 0.5f);
     }
+
+
+    private void BuildRooms()
+    {
+        if (_roomPrefab == null)
+        {
+            Debug.LogError("Room prefab is not assigned!");
+            return;
+        }
+
+        if (_generatedRoot == null)
+        {
+            GameObject root = new GameObject("Generated Rooms");
+            _generatedRoot = root.transform;
+            _generatedRoot.SetParent(transform);
+            _generatedRoot.localPosition = Vector3.zero;
+        }
+
+        for (int i = _generatedRoot.childCount - 1; i >= 0; i--)
+        {
+            GameObject child = _generatedRoot.GetChild(i).gameObject;
+
+            if (Application.isPlaying)
+                Destroy(child);
+            else
+                DestroyImmediate(child);
+        }
+
+        _roomInstances.Clear();
+
+        foreach (RoomNode room in _rooms)
+        {
+            Vector3 position = transform.position + new Vector3(
+                room._gridPosition.x * _roomSize.x,
+                _gridHeight,
+                room._gridPosition.y * _roomSize.y
+            );
+
+            RoomInstance instance = Instantiate(
+                _roomPrefab,
+                position,
+                Quaternion.identity,
+                _generatedRoot
+            );
+
+            instance.Configure(room);
+
+            _roomInstances.Add(room._gridPosition, instance);
+        }
+
+        ConnectRoomDoors();
+    }
+
+    private void ConnectRoomDoors()
+    {
+        foreach (RoomNode room in _rooms)
+        {
+            RoomInstance current = _roomInstances[room._gridPosition];
+
+            ConnectDoor(current, room, Vector2Int.up,
+                RoomSide.North, RoomSide.South);
+
+            ConnectDoor(current, room, Vector2Int.down,
+                RoomSide.South, RoomSide.North);
+
+            ConnectDoor(current, room, Vector2Int.right,
+                RoomSide.East, RoomSide.West);
+
+            ConnectDoor(current, room, Vector2Int.left,
+                RoomSide.West, RoomSide.East);
+        }
+    }
+
+    private void ConnectDoor(
+        RoomInstance current,
+        RoomNode room,
+        Vector2Int direction,
+        RoomSide currentSide,
+        RoomSide destinationSide)
+    {
+        Vector2Int neighborPosition = room._gridPosition + direction;
+
+        if (!_roomInstances.TryGetValue(neighborPosition, out RoomInstance neighbor))
+            return;
+
+        Transform destination = neighbor.GetEntrance(destinationSide);
+
+        current.SetDestination(currentSide, destination);
+    }
+
+    public void ClearGeneration()
+{
+    _rooms.Clear();
+    _roomInstances.Clear();
+
+    if (_generatedRoot != null)
+    {
+        for (int i = _generatedRoot.childCount - 1; i >= 0; i--)
+        {
+            GameObject child = _generatedRoot.GetChild(i).gameObject;
+
+            if (Application.isPlaying)
+                Destroy(child);
+            else
+                DestroyImmediate(child);
+        }
+    }
+
+#if UNITY_EDITOR
+    EditorUtility.SetDirty(this);
+    SceneView.RepaintAll();
+#endif
+
+    Debug.Log("Room generation cleared.");
+}
+
 }

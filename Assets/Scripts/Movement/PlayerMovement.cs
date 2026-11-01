@@ -97,27 +97,27 @@ public class PlayerMovement : MonoBehaviour
             _velocity.y = -100f;
     }
 
-    private void OnTriggerStay(Collider other)
-    {
-        if (!other.CompareTag("Enemy"))
-            return;
+    // private void OnTriggerStay(Collider other)
+    // {
+    //     if (!other.CompareTag("Enemy"))
+    //         return;
 
-        Vector3 closestPoint = other.ClosestPoint(transform.position);
+    //     Vector3 closestPoint = other.ClosestPoint(transform.position);
 
-        Vector3 pushDir = transform.position - closestPoint;
-        pushDir.y = 0f;
+    //     Vector3 pushDir = transform.position - closestPoint;
+    //     pushDir.y = 0f;
 
-        float distance = pushDir.magnitude;
+    //     float distance = pushDir.magnitude;
 
-        if (distance == 0f)
-            return;
+    //     if (distance == 0f)
+    //         return;
 
-        float minDistance = 1f;
+    //     float minDistance = 1f;
 
-        if (distance < minDistance)
-        {
-            float pushAmount = minDistance - distance;
-            _controller.Move(pushDir.normalized * pushAmount);
-        }
-    }
+    //     if (distance < minDistance)
+    //     {
+    //         float pushAmount = minDistance - distance;
+    //         _controller.Move(pushDir.normalized * pushAmount);
+    //     }
+    // }
 }
