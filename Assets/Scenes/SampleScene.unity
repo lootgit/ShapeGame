@@ -7618,14 +7618,95 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4321749d73d34094cbb8aaf7e1d77625, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _roomCount: 12
-  _seed: 0
+  _roomCount: 15
+  _seed: 1096302717
   _randomSeed: 1
   _roomSize: {x: 30, y: 20}
   _gridHeight: 0
-  _loopChance: 0.2
+  _loopChance: 0.3
+  _continueDirectionChance: 0.1
+  _turnChance: 0.1
+  _branchChance: 0.9
+  _maxStraightLength: 1
+  _maxConsecutiveTurns: 1
   _showGrid: 1
   _showCoordinates: 1
+  _rooms:
+  - _gridPosition: {x: 0, y: 0}
+    _north: 1
+    _south: 0
+    _east: 1
+    _west: 0
+  - _gridPosition: {x: 0, y: 1}
+    _north: 1
+    _south: 1
+    _east: 0
+    _west: 1
+  - _gridPosition: {x: 1, y: 0}
+    _north: 0
+    _south: 1
+    _east: 1
+    _west: 1
+  - _gridPosition: {x: 0, y: 2}
+    _north: 1
+    _south: 1
+    _east: 1
+    _west: 0
+  - _gridPosition: {x: 0, y: 3}
+    _north: 0
+    _south: 1
+    _east: 0
+    _west: 0
+  - _gridPosition: {x: 1, y: 2}
+    _north: 0
+    _south: 0
+    _east: 0
+    _west: 1
+  - _gridPosition: {x: 1, y: -1}
+    _north: 1
+    _south: 1
+    _east: 0
+    _west: 0
+  - _gridPosition: {x: -1, y: 1}
+    _north: 0
+    _south: 0
+    _east: 1
+    _west: 1
+  - _gridPosition: {x: 2, y: 0}
+    _north: 1
+    _south: 0
+    _east: 0
+    _west: 1
+  - _gridPosition: {x: 1, y: -2}
+    _north: 1
+    _south: 0
+    _east: 1
+    _west: 0
+  - _gridPosition: {x: 2, y: 1}
+    _north: 0
+    _south: 1
+    _east: 1
+    _west: 0
+  - _gridPosition: {x: -2, y: 1}
+    _north: 0
+    _south: 1
+    _east: 1
+    _west: 0
+  - _gridPosition: {x: -2, y: 0}
+    _north: 1
+    _south: 0
+    _east: 0
+    _west: 0
+  - _gridPosition: {x: 2, y: -2}
+    _north: 0
+    _south: 0
+    _east: 0
+    _west: 1
+  - _gridPosition: {x: 3, y: 1}
+    _north: 0
+    _south: 0
+    _east: 0
+    _west: 1
 --- !u!4 &1443401475
 Transform:
   m_ObjectHideFlags: 0

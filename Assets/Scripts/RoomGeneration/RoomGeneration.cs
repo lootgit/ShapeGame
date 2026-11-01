@@ -19,7 +19,23 @@ public class RoomGenerator : MonoBehaviour
 
     [Header("Layout")]
     [SerializeField, Range(0f, 1f)]
-    private float _loopChance = 0.2f;
+    private float _loopChance = 0f;
+
+    [Header("Snake Generation")]
+    [SerializeField, Range(0f, 1f)]
+    private float _continueDirectionChance = 0.75f;
+
+    [SerializeField, Range(0f, 1f)]
+    private float _turnChance = 0.25f;
+
+    [SerializeField, Range(0f, 1f)]
+    private float _branchChance = 0.3f;
+
+    [SerializeField, Min(1)]
+    private int _maxStraightLength = 3;
+
+    [SerializeField, Min(1)]
+    private int _maxConsecutiveTurns = 2;
 
     [Header("Visualization")]
     [SerializeField] private bool _showGrid = true;
@@ -41,6 +57,7 @@ public class RoomGenerator : MonoBehaviour
         }
     }
 
+    [SerializeField]
     private List<RoomNode> _rooms = new List<RoomNode>();
 
     private readonly Vector2Int[] _directions =
@@ -51,16 +68,23 @@ public class RoomGenerator : MonoBehaviour
         Vector2Int.left
     };
 
-    [System.Serializable]
-    private struct Expansion
+    private struct BranchTip
     {
-        public RoomNode room;
-        public Vector2Int direction;
+        public RoomNode _room;
+        public Vector2Int _direction;
+        public int _straightCount;
+        public int _turnCount;
 
-        public Expansion(RoomNode room, Vector2Int direction)
+        public BranchTip(
+            RoomNode room,
+            Vector2Int direction,
+            int straightCount,
+            int turnCount)
         {
-            this.room = room;
-            this.direction = direction;
+            _room = room;
+            _direction = direction;
+            _straightCount = straightCount;
+            _turnCount = turnCount;
         }
     }
 
@@ -81,33 +105,76 @@ public class RoomGenerator : MonoBehaviour
         RoomNode startRoom = new RoomNode(Vector2Int.zero);
         _rooms.Add(startRoom);
 
-        while (_rooms.Count < _roomCount)
+        List<BranchTip> branches = new List<BranchTip>();
+
+        foreach (Vector2Int direction in _directions)
         {
-            List<Expansion> available = new List<Expansion>();
+            if (Random.value > 0.65f)
+                continue;
 
-            foreach (RoomNode room in _rooms)
+            if (IsValidExpansion(startRoom, direction))
             {
-                foreach (Vector2Int direction in _directions)
-                {
-                    Vector2Int targetPosition = room._gridPosition + direction;
+                branches.Add(new BranchTip(startRoom, direction, 0, 0));
+            }
+        }
 
-                    if (GetRoom(targetPosition) != null)
+        if (branches.Count == 0)
+        {
+            Vector2Int direction = _directions[Random.Range(0, _directions.Length)];
+
+            branches.Add(new BranchTip(startRoom, direction, 0, 0));
+        }
+
+        while (_rooms.Count < _roomCount && branches.Count > 0)
+        {
+            int branchIndex = Random.Range(0, branches.Count);
+            BranchTip branch = branches[branchIndex];
+
+            Vector2Int direction = GetBranchDirection(branch, out int straightCount, out int turnCount);
+
+            if (!TryCreateRoom(branch._room, direction, out RoomNode newRoom))
+            {
+                Vector2Int[] alternatives =
+                {
+                    GetLeft(branch._direction),
+                    GetRight(branch._direction),
+                    branch._direction
+                };
+
+                bool created = false;
+
+                foreach (Vector2Int alternative in alternatives)
+                {
+                    if (!TryCreateRoom(branch._room, alternative, out newRoom))
                         continue;
 
-                    available.Add(new Expansion(room, direction));
+                    direction = alternative;
+                    straightCount = direction == branch._direction ? branch._straightCount + 1 : 0;
+
+                    turnCount = direction == branch._direction ? 0 : branch._turnCount + 1;
+
+                    created = true;
+                    break;
+                }
+
+                if (!created)
+                {
+                    branches.RemoveAt(branchIndex);
+                    continue;
                 }
             }
 
-            if (available.Count == 0)
-                break;
+            branches[branchIndex] = new BranchTip(newRoom, direction, straightCount, turnCount);
 
-            Expansion expansion = available[Random.Range(0, available.Count)];
+            if (Random.value < _branchChance && branches.Count < _roomCount)
+            {
+                Vector2Int branchDirection = Random.value < 0.5f ? GetLeft(direction) : GetRight(direction);
 
-            RoomNode newRoom = new RoomNode(expansion.room._gridPosition + expansion.direction);
-
-            ConnectRooms(expansion.room, newRoom, expansion.direction);
-
-            _rooms.Add(newRoom);
+                if (IsValidExpansion(newRoom, branchDirection))
+                {
+                    branches.Add(new BranchTip(newRoom, branchDirection, 0, 0));
+                }
+            }
         }
 
         GenerateLoops();
@@ -120,11 +187,105 @@ public class RoomGenerator : MonoBehaviour
         Debug.Log("Generated " + _rooms.Count + " rooms. Seed: " + _seed);
     }
 
+    private Vector2Int GetBranchDirection(BranchTip branch, out int straightCount, out int turnCount)
+    {
+        Vector2Int currentDirection = branch._direction;
+
+        bool forceTurn = branch._straightCount >= _maxStraightLength;
+        bool forceStraight = branch._turnCount >= _maxConsecutiveTurns;
+
+        if (forceStraight)
+        {
+            straightCount = branch._straightCount + 1;
+            turnCount = 0;
+            return currentDirection;
+        }
+
+        if (forceTurn)
+        {
+            Vector2Int direction = Random.value < 0.5f ? GetLeft(currentDirection) : GetRight(currentDirection);
+
+            straightCount = 0;
+            turnCount = branch._turnCount + 1;
+
+            return direction;
+        }
+
+        if (Random.value < _continueDirectionChance)
+        {
+            straightCount = branch._straightCount + 1;
+            turnCount = 0;
+
+            return currentDirection;
+        }
+
+        if (Random.value < _turnChance)
+        {
+            straightCount = 0;
+            turnCount = branch._turnCount + 1;
+
+            return Random.value < 0.5f ? GetLeft(currentDirection) : GetRight(currentDirection);
+        }
+
+        straightCount = branch._straightCount + 1;
+        turnCount = 0;
+
+        return currentDirection;
+    }
+
+    private Vector2Int GetLeft(Vector2Int direction)
+    {
+        return new Vector2Int(-direction.y, direction.x);
+    }
+
+    private Vector2Int GetRight(Vector2Int direction)
+    {
+        return new Vector2Int(direction.y, -direction.x);
+    }
+
+    private bool TryCreateRoom(RoomNode parent, Vector2Int direction, out RoomNode newRoom)
+    {
+        newRoom = null;
+
+        if (!IsValidExpansion(parent, direction))
+            return false;
+
+        Vector2Int position = parent._gridPosition + direction;
+
+        newRoom = new RoomNode(position);
+
+        ConnectRooms(parent, newRoom, direction);
+
+        _rooms.Add(newRoom);
+
+        return true;
+    }
+
+    private bool IsValidExpansion(RoomNode parent, Vector2Int direction)
+    {
+        Vector2Int targetPosition = parent._gridPosition + direction;
+
+        if (GetRoom(targetPosition) != null)
+            return false;
+
+        foreach (Vector2Int checkDirection in _directions)
+        {
+            RoomNode neighbor = GetRoom(targetPosition + checkDirection);
+
+            if (neighbor != null && neighbor != parent)
+                return false;
+        }
+
+        return true;
+    }
+
     private void GenerateLoops()
     {
         foreach (RoomNode room in _rooms)
         {
-            foreach (Vector2Int direction in _directions)
+            Vector2Int[] directions = {Vector2Int.up, Vector2Int.right};
+
+            foreach (Vector2Int direction in directions)
             {
                 RoomNode neighbor = GetRoom(room._gridPosition + direction);
 
@@ -134,7 +295,7 @@ public class RoomGenerator : MonoBehaviour
                 if (HasConnection(room, direction))
                     continue;
 
-                if (Random.value > _loopChance)
+                if (Random.value >= _loopChance)
                     continue;
 
                 ConnectRooms(room, neighbor, direction);
@@ -142,10 +303,7 @@ public class RoomGenerator : MonoBehaviour
         }
     }
 
-    private void ConnectRooms(
-        RoomNode roomA,
-        RoomNode roomB,
-        Vector2Int direction)
+    private void ConnectRooms(RoomNode roomA, RoomNode roomB, Vector2Int direction)
     {
         if (direction == Vector2Int.up)
         {
@@ -222,11 +380,7 @@ public class RoomGenerator : MonoBehaviour
         }
     }
 
-    private void DrawDoor(
-        Vector3 center,
-        bool connected,
-        Vector3 direction,
-        float roomWidth)
+    private void DrawDoor(Vector3 center,bool connected, Vector3 direction, float roomWidth)
     {
         if (!connected)
             return;
@@ -234,7 +388,6 @@ public class RoomGenerator : MonoBehaviour
         Vector3 position = center + direction * (roomWidth * 0.5f);
 
         Gizmos.color = Color.yellow;
-
         Gizmos.DrawSphere(position, 0.5f);
     }
 }
