@@ -23,6 +23,11 @@ public class RoomInstance : MonoBehaviour
     [SerializeField] private Transform _eastEntrance;
     [SerializeField] private Transform _westEntrance;
 
+    [Header("Camera")]
+    [SerializeField] private Transform _cameraPoint;
+
+    public Transform CameraPoint => _cameraPoint;
+
     public void Configure(RoomGenerator.RoomNode room)
     {
         SetDoorActive(RoomSide.North, room._north);
@@ -31,14 +36,12 @@ public class RoomInstance : MonoBehaviour
         SetDoorActive(RoomSide.West, room._west);
     }
 
-    public void SetDestination(RoomSide side, Transform destination)
+    public void SetDestination(RoomSide side, Transform destination, Transform cameraPoint)
     {
         RoomDoor door = GetDoor(side);
 
-        if (door == null)
-            return;
-
-        door.SetDestination(destination);
+        if (door != null)
+            door.SetDestination(destination, cameraPoint);
     }
 
     public Transform GetEntrance(RoomSide side)
@@ -54,7 +57,7 @@ public class RoomInstance : MonoBehaviour
         return null;
     }
 
-    private RoomDoor GetDoor(RoomSide side)
+    public RoomDoor GetDoor(RoomSide side)
     {
         switch (side)
         {

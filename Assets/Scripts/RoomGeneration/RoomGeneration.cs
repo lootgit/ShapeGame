@@ -508,12 +508,7 @@ public class RoomGenerator : MonoBehaviour
         }
     }
 
-    private void ConnectDoor(
-        RoomInstance current,
-        RoomNode room,
-        Vector2Int direction,
-        RoomSide currentSide,
-        RoomSide destinationSide)
+    private void ConnectDoor(RoomInstance current, RoomNode room, Vector2Int direction, RoomSide currentSide, RoomSide destinationSide)
     {
         Vector2Int neighborPosition = room._gridPosition + direction;
 
@@ -522,11 +517,11 @@ public class RoomGenerator : MonoBehaviour
 
         Transform destination = neighbor.GetEntrance(destinationSide);
 
-        current.SetDestination(currentSide, destination);
+        current.SetDestination(currentSide, destination, neighbor.CameraPoint);
     }
 
     public void ClearGeneration()
-{
+    {
     _rooms.Clear();
     _roomInstances.Clear();
 
@@ -549,6 +544,6 @@ public class RoomGenerator : MonoBehaviour
 #endif
 
     Debug.Log("Room generation cleared.");
-}
+    }
 
 }
