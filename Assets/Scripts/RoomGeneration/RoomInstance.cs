@@ -11,6 +11,7 @@ public enum RoomSide
 
 public class RoomInstance : MonoBehaviour
 {
+    
     [Header("Doors")]
     [SerializeField] private RoomDoor _northDoor;
     [SerializeField] private RoomDoor _southDoor;
@@ -47,12 +48,14 @@ public class RoomInstance : MonoBehaviour
         SetIndicatorActive(RoomSide.West, room._west);
     }
 
-    public void SetDestination(RoomSide side, Transform destination, Transform cameraPoint)
+    public void SetDestination(RoomSide side, Transform destination, Transform cameraPoint, RoomGenerator generator, Vector2Int destinationPosition)
     {
         RoomDoor door = GetDoor(side);
 
         if (door != null)
-            door.SetDestination(destination, cameraPoint);
+        {
+            door.SetDestination(destination, cameraPoint, generator, destinationPosition);
+        }
     }
 
     public Transform GetEntrance(RoomSide side)

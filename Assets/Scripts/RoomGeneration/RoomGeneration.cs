@@ -47,6 +47,8 @@ public class RoomGenerator : MonoBehaviour
 
     private readonly Dictionary<Vector2Int, RoomInstance> _roomInstances = new();
 
+    public static RoomGenerator Instance;
+
     [System.Serializable]
     public class RoomNode
     {
@@ -61,6 +63,11 @@ public class RoomGenerator : MonoBehaviour
         {
             _gridPosition = position;
         }
+    }
+
+    private void Awake()
+    {
+        Instance = this;
     }
 
     [SerializeField]
@@ -465,24 +472,43 @@ public class RoomGenerator : MonoBehaviour
 
         _roomInstances.Clear();
 
-        foreach (RoomNode room in _rooms)
+        SpawnRoom(Vector2Int.zero);
+        GenerateAdjacentRooms(Vector2Int.zero);
+    }
+
+    private void SpawnRoom(Vector2Int position)
+    {
+        if (_roomInstances.ContainsKey(position))
+            return;
+
+        RoomNode room = GetRoom(position);
+
+        if (room == null)
+            return;
+
+        Vector3 worldPosition = transform.position + new Vector3(position.x * _roomSize.x, _gridHeight, position.y * _roomSize.y);
+
+        RoomInstance instance = Instantiate(_roomPrefab, worldPosition, Quaternion.identity, _generatedRoot);
+
+        instance.Configure(room);
+
+        _roomInstances.Add(position, instance);
+    }
+
+    public void GenerateAdjacentRooms(Vector2Int centerPosition)
+    {
+        Vector2Int[] directions = {Vector2Int.up, Vector2Int.down, Vector2Int.right, Vector2Int.left};
+
+        foreach (Vector2Int direction in directions)
         {
-            Vector3 position = transform.position + new Vector3(
-                room._gridPosition.x * _roomSize.x,
-                _gridHeight,
-                room._gridPosition.y * _roomSize.y
-            );
+            RoomNode room = GetRoom(centerPosition);
 
-            RoomInstance instance = Instantiate(
-                _roomPrefab,
-                position,
-                Quaternion.identity,
-                _generatedRoot
-            );
+            if (room == null || !HasConnection(room, direction))
+                continue;
 
-            instance.Configure(room);
+            Vector2Int neighborPosition = centerPosition + direction;
 
-            _roomInstances.Add(room._gridPosition, instance);
+            SpawnRoom(neighborPosition);
         }
 
         ConnectRoomDoors();
@@ -492,24 +518,21 @@ public class RoomGenerator : MonoBehaviour
     {
         foreach (RoomNode room in _rooms)
         {
-            RoomInstance current = _roomInstances[room._gridPosition];
+            if (!_roomInstances.TryGetValue(room._gridPosition, out RoomInstance current))
+                continue;
 
-            ConnectDoor(current, room, Vector2Int.up,
-                RoomSide.North, RoomSide.South);
-
-            ConnectDoor(current, room, Vector2Int.down,
-                RoomSide.South, RoomSide.North);
-
-            ConnectDoor(current, room, Vector2Int.right,
-                RoomSide.East, RoomSide.West);
-
-            ConnectDoor(current, room, Vector2Int.left,
-                RoomSide.West, RoomSide.East);
+            ConnectDoor(current, room, Vector2Int.up, RoomSide.North, RoomSide.South);
+            ConnectDoor(current, room, Vector2Int.down, RoomSide.South, RoomSide.North);
+            ConnectDoor(current, room, Vector2Int.right, RoomSide.East, RoomSide.West);
+            ConnectDoor(current, room, Vector2Int.left, RoomSide.West, RoomSide.East);
         }
     }
 
     private void ConnectDoor(RoomInstance current, RoomNode room, Vector2Int direction, RoomSide currentSide, RoomSide destinationSide)
     {
+        if (!HasConnection(room, direction))
+            return;
+
         Vector2Int neighborPosition = room._gridPosition + direction;
 
         if (!_roomInstances.TryGetValue(neighborPosition, out RoomInstance neighbor))
@@ -517,7 +540,7 @@ public class RoomGenerator : MonoBehaviour
 
         Transform destination = neighbor.GetEntrance(destinationSide);
 
-        current.SetDestination(currentSide, destination, neighbor.CameraPoint);
+        current.SetDestination(currentSide, destination, neighbor.CameraPoint, this, neighborPosition);
     }
 
     public void ClearGeneration()

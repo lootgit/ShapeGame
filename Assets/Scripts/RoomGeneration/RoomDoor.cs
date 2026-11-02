@@ -7,6 +7,9 @@ public class RoomDoor : MonoBehaviour
 
     private static float _nextTeleportTime;
 
+    private RoomGenerator _roomGenerator;
+    private Vector2Int _destinationGridPosition;
+
     private void OnTriggerEnter(Collider other)
     {
         CharacterController controller = other.GetComponentInParent<CharacterController>();
@@ -21,6 +24,10 @@ public class RoomDoor : MonoBehaviour
 
         controller.enabled = false;
         controller.transform.SetPositionAndRotation(_destination.position, _destination.rotation);
+        if (_roomGenerator != null)
+        {
+            _roomGenerator.GenerateAdjacentRooms(_destinationGridPosition);
+        }
         controller.enabled = true;
 
         Debug.Log("Player entered new room. Moving camera to: " + _destinationCameraPoint.name);
@@ -28,9 +35,11 @@ public class RoomDoor : MonoBehaviour
         RoomCameraTransition.Instance.MoveTo(_destinationCameraPoint);
     }
 
-    public void SetDestination(Transform destination, Transform cameraPoint)
+    public void SetDestination(Transform destination, Transform cameraPoint, RoomGenerator generator, Vector2Int destinationPosition)
     {
         _destination = destination;
         _destinationCameraPoint = cameraPoint;
+        _roomGenerator = generator;
+        _destinationGridPosition = destinationPosition;
     }
 }
