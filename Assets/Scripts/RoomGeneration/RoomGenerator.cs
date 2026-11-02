@@ -42,6 +42,7 @@ public class RoomGenerator : MonoBehaviour
     [SerializeField] private bool _showCoordinates = true;
 
     [Header("Room Prefabs")]
+    [SerializeField] private bool _generatePrefabs = true;
     [SerializeField] private RoomInstance _roomPrefab;
     [SerializeField] private Transform _generatedRoot;
 
@@ -49,10 +50,44 @@ public class RoomGenerator : MonoBehaviour
 
     public static RoomGenerator Instance;
 
+    public enum RoomType
+    {
+        Start,
+        Combat,
+        WeaponUpgrade,
+        Item,
+        Boss
+    }
+
+    [System.Serializable]
+    public class RoomSpawnSettings
+    {
+        public RoomType _roomType;
+
+        [Range(0f, 100f)]
+        public float _spawnChance = 50f;
+
+        [Min(0)]
+        public int _minSpawn = 1;
+
+        [Min(0)]
+        public int _maxSpawn = 3;
+    }
+
+    [Header("Room Spawn Settings")]
+    [SerializeField] private List<RoomSpawnSettings> _roomSpawnSettings = new List<RoomSpawnSettings>()
+    {
+        new RoomSpawnSettings { _roomType = RoomType.Combat, _spawnChance = 70f, _minSpawn = 3, _maxSpawn = 8 },
+        new RoomSpawnSettings { _roomType = RoomType.WeaponUpgrade, _spawnChance = 40f, _minSpawn = 1, _maxSpawn = 2 },
+        new RoomSpawnSettings { _roomType = RoomType.Item, _spawnChance = 40f, _minSpawn = 1, _maxSpawn = 2 }
+    };
+
     [System.Serializable]
     public class RoomNode
     {
         public Vector2Int _gridPosition;
+
+        public RoomType _roomType;
 
         public bool _north;
         public bool _south;
@@ -64,6 +99,7 @@ public class RoomGenerator : MonoBehaviour
             _gridPosition = position;
         }
     }
+    
 
     private void Awake()
     {
@@ -205,7 +241,16 @@ public class RoomGenerator : MonoBehaviour
         }
 
         GenerateLoops();
-        BuildRooms();
+        GenerateRoomTypes();
+
+        if (_generatePrefabs)
+        {
+            BuildRooms();
+        }
+        else
+        {
+            ClearGeneratedPrefabs();
+        }
 
 #if UNITY_EDITOR
         EditorUtility.SetDirty(this);
@@ -301,6 +346,158 @@ public class RoomGenerator : MonoBehaviour
         }
 
         return true;
+    }
+
+    private void GenerateRoomTypes()
+    {
+        foreach (RoomNode room in _rooms)
+            room._roomType = RoomType.Combat;
+
+        RoomNode startRoom = GetRoom(Vector2Int.zero);
+
+        if (startRoom != null)
+            startRoom._roomType = RoomType.Start;
+
+        RoomNode bossRoom = GetFarthestEndRoom();
+
+        if (bossRoom != null && bossRoom != startRoom)
+        {
+            bossRoom._roomType = RoomType.Boss;
+
+            foreach (Vector2Int direction in _directions)
+            {
+                if (!HasConnection(bossRoom, direction))
+                    continue;
+
+                RoomNode previousRoom = GetRoom(bossRoom._gridPosition + direction);
+
+                if (previousRoom != null && previousRoom != startRoom)
+                {
+                    previousRoom._roomType = RoomType.WeaponUpgrade;
+                    break;
+                }
+            }
+        }
+
+        foreach (RoomSpawnSettings settings in _roomSpawnSettings)
+        {
+            if (settings._roomType == RoomType.Start ||
+                settings._roomType == RoomType.Boss)
+                continue;
+
+            int targetCount = Random.Range(
+                settings._minSpawn,
+                settings._maxSpawn + 1
+            );
+
+            int placedCount = 0;
+
+            List<RoomNode> candidates = new List<RoomNode>();
+
+            foreach (RoomNode room in _rooms)
+            {
+                if (room._roomType == RoomType.Combat)
+                    candidates.Add(room);
+            }
+
+            for (int i = candidates.Count - 1; i > 0; i--)
+            {
+                int randomIndex = Random.Range(0, i + 1);
+                (candidates[i], candidates[randomIndex]) =
+                    (candidates[randomIndex], candidates[i]);
+            }
+
+            foreach (RoomNode candidate in candidates)
+            {
+                if (placedCount >= targetCount)
+                    break;
+
+                if (Random.Range(0f, 100f) > settings._spawnChance)
+                    continue;
+
+                if (!CanPlaceRoomType(candidate, settings._roomType))
+                    continue;
+
+                candidate._roomType = settings._roomType;
+                placedCount++;
+            }
+
+            Debug.Log($"{settings._roomType}: {placedCount}/{targetCount} rooms spawned.");
+        }
+    }
+
+    private bool CanPlaceRoomType(RoomNode room, RoomType type)
+    {
+        if (type == RoomType.Combat)
+            return true;
+
+        foreach (Vector2Int direction in _directions)
+        {
+            RoomNode neighbor = GetRoom(room._gridPosition + direction);
+
+            if (neighbor == null)
+                continue;
+
+            if (neighbor._roomType == RoomType.WeaponUpgrade ||
+                neighbor._roomType == RoomType.Item)
+                return false;
+        }
+
+        return true;
+    }
+
+    private RoomNode GetFarthestEndRoom()
+    {
+        RoomNode startRoom = GetRoom(Vector2Int.zero);
+
+        if (startRoom == null)
+            return null;
+
+        Dictionary<Vector2Int, int> distances = new Dictionary<Vector2Int, int>();
+        Queue<Vector2Int> queue = new Queue<Vector2Int>();
+
+        distances[startRoom._gridPosition] = 0;
+        queue.Enqueue(startRoom._gridPosition);
+
+        RoomNode farthestRoom = null;
+        int farthestDistance = -1;
+
+        while (queue.Count > 0)
+        {
+            Vector2Int position = queue.Dequeue();
+            RoomNode current = GetRoom(position);
+
+            int connections = 0;
+
+            foreach (Vector2Int direction in _directions)
+            {
+                if (!HasConnection(current, direction))
+                    continue;
+
+                connections++;
+
+                Vector2Int nextPosition = position + direction;
+
+                if (distances.ContainsKey(nextPosition))
+                    continue;
+
+                RoomNode next = GetRoom(nextPosition);
+
+                if (next == null)
+                    continue;
+
+                distances[nextPosition] = distances[position] + 1;
+                queue.Enqueue(nextPosition);
+            }
+
+            if (connections == 1 && distances[position] > farthestDistance)
+            {
+                farthestDistance = distances[position];
+                farthestRoom = current;
+            }
+        }
+
+        return farthestRoom;
     }
 
     private void GenerateLoops()
@@ -408,27 +605,60 @@ public class RoomGenerator : MonoBehaviour
 
         foreach (RoomNode room in _rooms)
         {
-            Vector3 center = transform.position + new Vector3(room._gridPosition.x * _roomSize.x, _gridHeight, room._gridPosition.y * _roomSize.y);
+            Vector3 center = transform.position + new Vector3(
+                room._gridPosition.x * _roomSize.x,
+                _gridHeight,
+                room._gridPosition.y * _roomSize.y
+            );
 
             Vector3 size = new Vector3(_roomSize.x, 0.1f, _roomSize.y);
 
-            Gizmos.color = new Color(0.1f, 0.8f, 0.3f, 0.25f);
+            Gizmos.color = GetRoomColor(room._roomType);
             Gizmos.DrawCube(center, size);
 
-            Gizmos.color = Color.green;
+            Gizmos.color = Color.black;
             Gizmos.DrawWireCube(center, size);
-
             DrawDoor(center, room._north, Vector3.forward, _roomSize.x);
             DrawDoor(center, room._south, Vector3.back, _roomSize.x);
             DrawDoor(center, room._east, Vector3.right, _roomSize.y);
             DrawDoor(center, room._west, Vector3.left, _roomSize.y);
 
-#if UNITY_EDITOR
-            if (_showCoordinates)
-            {
-                Handles.Label(center + Vector3.up * 0.5f, room._gridPosition.ToString());
-            }
-#endif
+            // #if UNITY_EDITOR
+            // if (_showCoordinates)
+            // {
+            //     Handles.color = Color.white;
+            //     Handles.Label(
+            //         center + Vector3.up * 2f,
+            //         $"{GetRoomLabel(room._roomType)}\n{room._gridPosition}"
+            //     );
+            // }
+            // #endif
+        }
+    }
+
+    private string GetRoomLabel(RoomType type)
+    {
+        switch (type)
+        {
+            case RoomType.Start: return "Start";
+            case RoomType.Combat: return "Combat";
+            case RoomType.WeaponUpgrade: return "Weapon Upgrade";
+            case RoomType.Item: return "Item";
+            case RoomType.Boss: return "Boss";
+            default: return "Unknown";
+        }
+    }
+
+    private Color GetRoomColor(RoomType type)
+    {
+        switch (type)
+        {
+            case RoomType.Start: return Color.gray;
+            case RoomType.Combat: return Color.green;
+            case RoomType.WeaponUpgrade: return new Color(0.65f, 0.2f, 1f);
+            case RoomType.Item: return Color.yellow;
+            case RoomType.Boss: return Color.red;
+            default: return Color.white;
         }
     }
 
@@ -561,12 +791,30 @@ public class RoomGenerator : MonoBehaviour
         }
     }
 
-#if UNITY_EDITOR
-    EditorUtility.SetDirty(this);
-    SceneView.RepaintAll();
-#endif
+    #if UNITY_EDITOR
+        EditorUtility.SetDirty(this);
+        SceneView.RepaintAll();
+    #endif
 
-    Debug.Log("Room generation cleared.");
+        Debug.Log("Room generation cleared.");
+        }
+
+        private void ClearGeneratedPrefabs()
+    {
+        _roomInstances.Clear();
+
+        if (_generatedRoot == null)
+            return;
+
+        for (int i = _generatedRoot.childCount - 1; i >= 0; i--)
+        {
+            GameObject child = _generatedRoot.GetChild(i).gameObject;
+
+            if (Application.isPlaying)
+                Destroy(child);
+            else
+                DestroyImmediate(child);
+        }
     }
 
 }
