@@ -39,7 +39,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Color_Threshold: 10
-    - _Normal_Threshold: 0.33
+    - _Normal_Threshold: 0.72
     - _OVERLAY: 1
     m_Colors:
     - _Outline_Color: {r: 0, g: 0, b: 0, a: 0}

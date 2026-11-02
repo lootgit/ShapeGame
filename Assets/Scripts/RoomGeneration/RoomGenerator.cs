@@ -39,7 +39,7 @@ public class RoomGenerator : MonoBehaviour
 
     [Header("Visualization")]
     [SerializeField] private bool _showGrid = true;
-    [SerializeField] private bool _showCoordinates = true;
+    // [SerializeField] private bool _showCoordinates = true;
 
     [Header("Room Prefabs")]
     [SerializeField] private bool _generatePrefabs = true;

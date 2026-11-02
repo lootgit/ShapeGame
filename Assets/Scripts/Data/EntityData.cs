@@ -16,20 +16,17 @@ public class EntityData : MonoBehaviour
     public float _heathLost;
 
     [Space]
-    [Header("Weapon Damage")]
+    [Header("Weapon")]
     public Stat _firingSpeed;
     public Stat _weaponDamage;
     public Stat _weaponCriticalChance;
     public Stat _weaponCriticalDamage;
-    public Stat _weaponPierce;
+    public Stat _reloadSpeed;
 
     [Space]
     [Header("Misc")]
     public Stat _moveSpeed;
-    public Stat _luck;
-    public Stat _zoom;
-    public Stat _projectileLifeTime;
-    public Stat _turretCount;
+
 
     [Space]
     [Header("Attribute")]
@@ -110,7 +107,7 @@ public class EntityData : MonoBehaviour
 
     public virtual void CriticalCalculation(out bool weaponCritical)
     {
-        weaponCritical = UnityEngine.Random.value <= _weaponCriticalChance._totalValue * _luck._totalValue;
+        weaponCritical = UnityEngine.Random.value <= _weaponCriticalChance._totalValue;
     }
 
     void CacheOriginalColors()
