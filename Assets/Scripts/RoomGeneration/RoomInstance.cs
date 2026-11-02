@@ -28,12 +28,23 @@ public class RoomInstance : MonoBehaviour
 
     public Transform CameraPoint => _cameraPoint;
 
+    [Header("Direction Indicators")]
+    [SerializeField] private GameObject _northIndicator;
+    [SerializeField] private GameObject _southIndicator;
+    [SerializeField] private GameObject _eastIndicator;
+    [SerializeField] private GameObject _westIndicator;
+
     public void Configure(RoomGenerator.RoomNode room)
     {
         SetDoorActive(RoomSide.North, room._north);
         SetDoorActive(RoomSide.South, room._south);
         SetDoorActive(RoomSide.East, room._east);
         SetDoorActive(RoomSide.West, room._west);
+
+        SetIndicatorActive(RoomSide.North, room._north);
+        SetIndicatorActive(RoomSide.South, room._south);
+        SetIndicatorActive(RoomSide.East, room._east);
+        SetIndicatorActive(RoomSide.West, room._west);
     }
 
     public void SetDestination(RoomSide side, Transform destination, Transform cameraPoint)
@@ -76,5 +87,20 @@ public class RoomInstance : MonoBehaviour
 
         if (door != null)
             door.gameObject.SetActive(active);
+    }
+
+    private void SetIndicatorActive(RoomSide side, bool active)
+    {
+        GameObject indicator = side switch
+        {
+            RoomSide.North => _northIndicator,
+            RoomSide.South => _southIndicator,
+            RoomSide.East => _eastIndicator,
+            RoomSide.West => _westIndicator,
+            _ => null
+        };
+
+        if (indicator != null)
+            indicator.SetActive(active);
     }
 }
