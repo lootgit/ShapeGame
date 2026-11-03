@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public abstract class SpecialWeaponSO : WeaponSO
+public abstract class SpecialWeaponSO : RangeWeaponSO
 {
     public float _cooldown = 5f;
 }
