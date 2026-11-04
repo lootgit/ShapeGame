@@ -5,6 +5,7 @@ public abstract class WeaponSO : ScriptableObject
     [Header("Information")]
     public string _weaponName;
     public Sprite _weaponIcon;
+    public GameObject _weaponPrefab;
 
     [Header("Stats")]
     public float _damage = 10f;
