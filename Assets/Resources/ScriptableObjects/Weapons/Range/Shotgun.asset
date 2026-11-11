@@ -12,14 +12,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8c34329baed327c45b61e39c2a7393f5, type: 3}
   m_Name: Shotgun
   m_EditorClassIdentifier: 
-  _weaponName: 
+  _weaponName: Shotgun
   _weaponIcon: {fileID: 0}
-  _damage: 10
+  _weaponPrefab: {fileID: 8188696780150606029, guid: d5556da196efc9b43873d79cbc6c76d4, type: 3}
+  _damage: 4
   _firingSpeed: 1
-  _criticalChance: 0
+  _criticalChance: 0.1
   _criticalDamage: 2
   _level: 1
   _ammoCount: 5
+  _maxAmmo: 5
   _reloadSpeed: 1
-  _range: 20
-  _projectilePrefab: {fileID: 0}
+  _reloadDelay: 2
+  _range: 10
+  _barrelPoint: {fileID: 0}
+  _projectilePrefab: {fileID: 5877981284888189578, guid: ded10023226432c469a26e941b7ded6c, type: 3}
+  _barrelPointName: BarrelPoint
+  _projectileCount: 7
+  _spreadAngle: 35

@@ -12,14 +12,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 67319455ade44c94395afa33396da417, type: 3}
   m_Name: MachineGun
   m_EditorClassIdentifier: 
-  _weaponName: 
+  _weaponName: Machine Gun
   _weaponIcon: {fileID: 0}
-  _damage: 10
-  _firingSpeed: 1
-  _criticalChance: 0
+  _weaponPrefab: {fileID: 8188696780150606029, guid: 8c2ca52d76c2bbb48ba0137266473bb5, type: 3}
+  _damage: 4
+  _firingSpeed: 5
+  _criticalChance: 0.1
   _criticalDamage: 2
   _level: 1
-  _ammoCount: 5
-  _reloadSpeed: 1
+  _ammoCount: 2.0424519
+  _maxAmmo: 20
+  _reloadSpeed: 2
+  _reloadDelay: 2
   _range: 20
-  _projectilePrefab: {fileID: 0}
+  _barrelPoint: {fileID: 0}
+  _projectilePrefab: {fileID: 5877981284888189578, guid: ded10023226432c469a26e941b7ded6c, type: 3}
+  _barrelPointName: BarrelPoint
