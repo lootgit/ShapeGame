@@ -21,11 +21,6 @@ public class PlayerWeaponSlots : MonoBehaviour
     [SerializeField] private GameObject _rangeInstance;
     [SerializeField] private GameObject _specialInstance;
 
-    private void Start()
-    {
-        EquipWeapon(_rangeWeapon);
-    }
-
     private void Update()
     {
         if (_rangeWeapon is RangeWeaponSO rangeWeapon)
@@ -44,19 +39,12 @@ public class PlayerWeaponSlots : MonoBehaviour
 
         Debug.Log($"Equipping: {weapon._weaponName}");
 
-        if (weapon._weaponPrefab == null)
-        {
-            Debug.LogError($"{weapon._weaponName}: Weapon Prefab is NULL!");
-            return;
-        }
 
         if (weapon is RangeWeaponSO rangeWeapon)
         {
-            Debug.Log("Weapon is a Range Weapon!");
-
             if (_rangeSpawnPoint == null)
             {
-                Debug.LogError("Range Spawn Point is NULL!");
+                Debug.LogError("Range Spawn Point is not assigned!", this);
                 return;
             }
 
@@ -71,8 +59,6 @@ public class PlayerWeaponSlots : MonoBehaviour
             _rangeInstance.transform.localPosition = Vector3.zero;
             _rangeInstance.transform.localRotation = Quaternion.identity;
             _rangeInstance.transform.localScale = Vector3.one;
-
-            Debug.Log($"Weapon spawned: {_rangeInstance.name}");
 
             rangeWeapon.FindBarrelPoint(_rangeInstance.transform);
         }
@@ -148,4 +134,83 @@ public class PlayerWeaponSlots : MonoBehaviour
 
         _specialWeapon.Attack(_owner);
     }
+
+
+    public bool SwapWeapon(WeaponSO weapon, WeaponPickup.WeaponType type)
+    {
+        if (weapon == null || weapon._weaponPrefab == null)
+            return false;
+
+        WeaponSO oldWeapon = null;
+        Transform oldInstance = null;
+        Transform spawnPoint = null;
+
+        switch (type)
+        {
+            case WeaponPickup.WeaponType.Melee:
+                if (weapon is not MeleeWeaponSO)
+                    return false;
+
+                oldWeapon = _meleeWeapon;
+                oldInstance = _meleeInstance != null ? _meleeInstance.transform : null;
+                spawnPoint = _meleeSpawnPoint;
+                break;
+
+            case WeaponPickup.WeaponType.Range:
+                if (weapon is not RangeWeaponSO)
+                    return false;
+
+                oldWeapon = _rangeWeapon;
+                oldInstance = _rangeInstance != null ? _rangeInstance.transform : null;
+                spawnPoint = _rangeSpawnPoint;
+                break;
+
+            case WeaponPickup.WeaponType.Special:
+                if (weapon is not SpecialWeaponSO)
+                    return false;
+
+                oldWeapon = _specialWeapon;
+                oldInstance = _specialInstance != null ? _specialInstance.transform : null;
+                spawnPoint = _specialSpawnPoint;
+                break;
+        }
+
+        if (spawnPoint == null)
+        {
+            Debug.LogError("Weapon spawn point is missing!", this);
+            return false;
+        }
+
+        Vector3 dropPosition = oldInstance != null ? oldInstance.position : transform.position;
+
+        Quaternion dropRotation = oldInstance != null ? oldInstance.rotation : transform.rotation;
+
+        EquipWeapon(weapon);
+
+        WeaponSO equippedWeapon = type switch
+        {
+            WeaponPickup.WeaponType.Melee => _meleeWeapon,
+            WeaponPickup.WeaponType.Range => _rangeWeapon,
+            WeaponPickup.WeaponType.Special => _specialWeapon,
+            _ => null
+        };
+
+        if (equippedWeapon != weapon)
+            return false;
+
+        if (oldWeapon != null && oldWeapon != weapon && oldWeapon._weaponPrefab != null)
+        {
+            GameObject droppedWeapon = Instantiate(oldWeapon._weaponPrefab, dropPosition, dropRotation);
+
+            WeaponPickup pickup = droppedWeapon.GetComponent<WeaponPickup>();
+
+            if (pickup == null)
+                pickup = droppedWeapon.AddComponent<WeaponPickup>();
+
+            pickup.Initialize(oldWeapon);
+        }
+
+        return true;
+    }
+
 }

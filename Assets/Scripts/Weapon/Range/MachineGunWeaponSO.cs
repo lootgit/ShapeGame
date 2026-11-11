@@ -61,7 +61,7 @@ public class MachineGunSO : RangeWeaponSO
             return;
         }
 
-        projectileScript.Initialize(damage, _range, _barrelPoint.forward, owner);
+        projectileScript.Initialize(damage, _range, -_barrelPoint.forward, owner);
 
         Debug.Log($"Machine Gun fired Damage: {damage}, Critical: {isCritical}");
     }
