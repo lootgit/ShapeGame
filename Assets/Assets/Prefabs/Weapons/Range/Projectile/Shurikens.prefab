@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8670923771684967413}
   - component: {fileID: 2552141359217835838}
   - component: {fileID: 1025772895317358410}
+  - component: {fileID: 6616783972422337996}
   m_Layer: 0
   m_Name: Sphere
   m_TagString: Untagged
@@ -108,6 +109,33 @@ SphereCollider:
   serializedVersion: 3
   m_Radius: 0.5
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!54 &6616783972422337996
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1491762116889081451}
+  serializedVersion: 4
+  m_Mass: 0.1
+  m_Drag: 0
+  m_AngularDrag: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 1
+  m_Constraints: 0
+  m_CollisionDetection: 2
 --- !u!1 &3266871773703404467
 GameObject:
   m_ObjectHideFlags: 0
@@ -303,11 +331,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a8234680e5f0fca41b7df2a30c9cf2b7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _outboundSpeed: 20
+  _outboundSpeed: 25
   _returnSpeed: 50
   _lingerDuration: 0
   _returnDistance: 1
+  _damageInterval: 0.1
+  _hitRadius: 0.5
   _damageOnReturn: 1
+  _hitLayers:
+    serializedVersion: 2
+    m_Bits: 128
 --- !u!1 &6339279311960561242
 GameObject:
   m_ObjectHideFlags: 0

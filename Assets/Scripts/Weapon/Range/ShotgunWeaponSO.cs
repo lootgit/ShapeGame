@@ -51,31 +51,31 @@ public class ShotgunWeaponSO : RangeWeaponSO
         if (isCritical)
             damage *= owner._weaponCriticalDamage._totalValue;
 
-        for (int i = 0; i < _projectileCount; i++)
+        float angleStep = _projectileCount > 1 ? (_spreadAngle * 2f) / (_projectileCount - 1): 0f;
+
+    for (int i = 0; i < _projectileCount; i++)
+    {
+        float spreadY = -_spreadAngle + angleStep * i;
+
+        Quaternion spreadRotation = Quaternion.Euler(0f, spreadY, 0f);
+
+        Vector3 direction = _barrelPoint.rotation * spreadRotation * Vector3.back;
+
+        GameObject projectile = Instantiate(_projectilePrefab, _barrelPoint.position,  Quaternion.LookRotation(direction));
+
+        Projectile projectileScript = projectile.GetComponent<Projectile>();
+
+        if (projectileScript == null)
         {
-            Vector3 spread = Random.insideUnitCircle * _spreadAngle;
-
-            float spreadY = Random.Range(-_spreadAngle, _spreadAngle);
-
-            Quaternion spreadRotation = Quaternion.Euler(0f, spreadY, 0f);
-
-            Vector3 direction = _barrelPoint.rotation * spreadRotation * Vector3.back;
-
-            GameObject projectile = Instantiate(_projectilePrefab, _barrelPoint.position, Quaternion.LookRotation(direction));
-
-            Projectile projectileScript = projectile.GetComponent<Projectile>();
-
-            if (projectileScript == null)
-            {
-                Debug.LogError("Shotgun: Projectile component missing!");
-                Destroy(projectile);
-                continue;
-            }
-
-            projectileScript.Initialize(damage, _range, direction, owner);
+            Debug.LogError("Shotgun Projectile component missing");
+            Destroy(projectile);
+            continue;
         }
 
-        Debug.Log($"Shotgun fired {_projectileCount} projectiles!");
+        projectileScript.Initialize(damage, _range, direction, owner);
+    }
+
+        Debug.Log($"Shotgun fired {_projectileCount} projectiles");
     }
 
     public override void ResetWeapon()

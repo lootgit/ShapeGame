@@ -6,6 +6,7 @@ public class Projectile : MonoBehaviour
     [Header("Settings")]
     [SerializeField] private float _speed = 40f;
     [SerializeField] private float _lifeTime = 5f;
+    [SerializeField] private LayerMask _hitLayers = ~0;
 
     private float _damage;
     private float _range;
@@ -28,32 +29,32 @@ public class Projectile : MonoBehaviour
     {
         float movement = _speed * Time.deltaTime;
 
+        if (Physics.Raycast(transform.position, _direction, out RaycastHit hit, movement, _hitLayers, QueryTriggerInteraction.Collide))
+        {
+            EntityData target = hit.collider.GetComponentInParent<EntityData>();
+
+            if (target != null)
+            {
+                if (target != _owner &&
+                    target._isEnemy != _owner._isEnemy)
+                {
+                    target.TakeDamage(_damage);
+                    Destroy(gameObject);
+                    return;
+                }
+            }
+            else
+            {
+                Destroy(gameObject);
+                return;
+            }
+        }
+
         transform.position += _direction * movement;
 
         _distanceTravelled += movement;
 
         if (_distanceTravelled >= _range)
             Destroy(gameObject);
-    }
-
-    private void OnTriggerEnter(Collider other)
-    {
-        EntityData target = other.GetComponentInParent<EntityData>();
-
-        if (target != null)
-        {
-            if (target == _owner)
-                return;
-
-            if (target._isEnemy == _owner._isEnemy)
-                return;
-
-            target.TakeDamage(_damage);
-
-            Destroy(gameObject);
-            return;
-        }
-
-        Destroy(gameObject);
     }
 }

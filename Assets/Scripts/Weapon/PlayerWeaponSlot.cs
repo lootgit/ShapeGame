@@ -183,6 +183,8 @@ public class PlayerWeaponSlots : MonoBehaviour
 
         Vector3 dropPosition = oldInstance != null ? oldInstance.position : transform.position;
 
+        dropPosition.y = 0.5f;
+
         Quaternion dropRotation = oldInstance != null ? oldInstance.rotation : transform.rotation;
 
         EquipWeapon(weapon);

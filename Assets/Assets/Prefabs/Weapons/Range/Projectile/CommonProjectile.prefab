@@ -304,3 +304,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _speed: 40
   _lifeTime: 5
+  _hitLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295

@@ -56,21 +56,9 @@ public class EntityData : MonoBehaviour
     {
         if (_isEnemy)
         {
-
+            gameObject.SetActive(false);
         }
-        else
-        {
-            _isInvulnerabled = true;
-        }
-        
 
-    }
-
-
-    protected virtual float DamageResistance(float resistance)
-    {
-        float totalReduction = resistance / (resistance + 100);
-        return totalReduction;
     }
 
     public void TakeDamage(float weaponDamage)
@@ -81,8 +69,6 @@ public class EntityData : MonoBehaviour
         float finalDamage = weaponDamage;
 
         Debug.Log($"{_entityName} takes {finalDamage}");
-
-        FlashDamage();
 
         _heathLost += finalDamage;
 
@@ -110,70 +96,7 @@ public class EntityData : MonoBehaviour
         weaponCritical = UnityEngine.Random.value <= _weaponCriticalChance._totalValue;
     }
 
-    void CacheOriginalColors()
-    {
-        _originalColors.Clear();
 
-        foreach (var r in _renderers)
-        {
-            foreach (var mat in r.sharedMaterials)
-            {
-                if (mat != null && mat.HasProperty("_BaseColor"))
-                    _originalColors.Add(mat.GetColor("_BaseColor"));
-                else
-                    _originalColors.Add(Color.white);
-            }
-        }
-    }
 
-    void SetColor(Color color)
-    {
-        foreach (var r in _renderers)
-        {
-            for (int i = 0; i < r.sharedMaterials.Length; i++)
-            {
-                r.GetPropertyBlock(_block, i);
-                _block.SetColor("_BaseColor", color);
-                r.SetPropertyBlock(_block, i);
-            }
-        }
-    }
 
-    void ResetColor()
-    {
-        int colorIndex = 0;
-
-        foreach (var r in _renderers)
-        {
-            for (int i = 0; i < r.sharedMaterials.Length; i++)
-            {
-                r.GetPropertyBlock(_block, i);
-
-                if (colorIndex < _originalColors.Count)
-                    _block.SetColor("_BaseColor", _originalColors[colorIndex]);
-
-                r.SetPropertyBlock(_block, i);
-                colorIndex++;
-            }
-        }
-    }
-
-    IEnumerator DamageFlashRoutine()
-    {
-        SetColor(Color.red);
-
-        yield return new WaitForSeconds(_damageFlashDuration);
-
-        ResetColor();
-
-        _flashRoutine = null;
-    }
-
-    public void FlashDamage()
-    {
-        if (_flashRoutine != null)
-            StopCoroutine(_flashRoutine);
-
-        _flashRoutine = StartCoroutine(DamageFlashRoutine());
-    }
 }

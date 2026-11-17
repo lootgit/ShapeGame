@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "New Missle", menuName = "Game/Weapons/Special/Missile")]
-public class MissileWeaponSO : RangeWeaponSO
+public class MissileWeaponSO : SpecialWeaponSO
 {
     public override void Attack(EntityData owner)
     {
