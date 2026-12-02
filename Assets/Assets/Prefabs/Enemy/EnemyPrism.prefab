@@ -191,7 +191,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _entityName: Prism
   _health:
-    _baseValue: 10
+    _baseValue: 20
     _bonusValue: 0
   _heathLost: 0
   _firingSpeed:

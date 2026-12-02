@@ -123129,7 +123129,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _entityName: Prism
   _health:
-    _baseValue: 5
+    _baseValue: 10
     _bonusValue: 0
   _heathLost: 0
   _firingSpeed:
