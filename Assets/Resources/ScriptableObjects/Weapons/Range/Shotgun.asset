@@ -21,9 +21,9 @@ MonoBehaviour:
   _criticalDamage: 2
   _level: 1
   _ammoCount: 25
-  _maxAmmo: 5
+  _maxAmmo: 25
   _reloadSpeed: 12
-  _reloadDelay: 0.5
+  _reloadDelay: 1.5
   _range: 10
   _barrelPoint: {fileID: 0}
   _projectilePrefab: {fileID: 5877981284888189578, guid: ded10023226432c469a26e941b7ded6c, type: 3}

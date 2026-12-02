@@ -145,8 +145,13 @@ public class CombatRoom : MonoBehaviour
             enemy == null || !enemy.activeInHierarchy
         );
 
-        if (_spawnedEnemies.Count != previousCount)
+        int killedCount = previousCount - _spawnedEnemies.Count;
+
+        if (killedCount > 0)
+        {
+            GameManager.Instance?.RegisterEnemyKill(killedCount);
             GameManager.Instance?.UpdateEnemyCount(_spawnedEnemies.Count);
+        }
 
         if (_spawnedEnemies.Count == 0)
             ClearRoom();

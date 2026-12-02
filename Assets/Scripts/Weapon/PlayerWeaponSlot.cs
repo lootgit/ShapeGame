@@ -25,6 +25,8 @@ public class PlayerWeaponSlots : MonoBehaviour
     {
         if (_rangeWeapon is RangeWeaponSO rangeWeapon)
             rangeWeapon.PassiveReload();
+
+        GameManager.Instance?.UpdateWeaponAmmo();
     }
 
     public void EquipWeapon(WeaponSO weapon)
@@ -72,6 +74,8 @@ public class PlayerWeaponSlots : MonoBehaviour
             _specialWeapon = weapon;
             _specialInstance = SpawnWeapon(weapon, _specialSpawnPoint, _specialInstance);
         }
+
+        GameManager.Instance?.UpdateCurrentWeapon(weapon);
     }
 
     private GameObject SpawnWeapon(WeaponSO weapon, Transform spawnPoint, GameObject oldInstance)
