@@ -15,7 +15,7 @@ GameObject:
   - component: {fileID: 6548268119950636323}
   - component: {fileID: 7867777604259292602}
   - component: {fileID: 7198296952569481346}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Torus
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -123076,8 +123076,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2, y: 1.8177943, z: 2}
-  m_Center: {x: 0, y: 0.40889716, z: 0}
+  m_Size: {x: 2, y: 2.8177943, z: 2}
+  m_Center: {x: 0, y: 0.90889716, z: 0}
 --- !u!1 &6259745410824734092
 GameObject:
   m_ObjectHideFlags: 0
@@ -123093,7 +123093,7 @@ GameObject:
   - component: {fileID: 6232967366430924576}
   - component: {fileID: 8148444499571782585}
   m_Layer: 7
-  m_Name: EnemyCube
+  m_Name: EnemyTorus
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -123129,7 +123129,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _entityName: Prism
   _health:
-    _baseValue: 10
+    _baseValue: 5
     _bonusValue: 0
   _heathLost: 0
   _firingSpeed:
@@ -123198,7 +123198,7 @@ Rigidbody:
   m_UseGravity: 1
   m_IsKinematic: 0
   m_Interpolate: 0
-  m_Constraints: 4
+  m_Constraints: 80
   m_CollisionDetection: 0
 --- !u!114 &6232967366430924576
 MonoBehaviour:
@@ -123216,7 +123216,8 @@ MonoBehaviour:
   _firePoint: {fileID: 7654681714428150246}
   _attackRange: 50
   _attackDamage: 10
-  _attackCooldown: 2
+  _minAttackCooldown: 1.5
+  _maxAttackCooldown: 3.5
   _projectileSpeed: 30
   _projectileLifetime: 5
   _aimHeight: 0.5

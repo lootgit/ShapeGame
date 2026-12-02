@@ -406,7 +406,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _entityName: Pyramid
   _health:
-    _baseValue: 10
+    _baseValue: 5
     _bonusValue: 0
   _heathLost: 0
   _firingSpeed:
@@ -425,7 +425,7 @@ MonoBehaviour:
     _baseValue: 0
     _bonusValue: 0
   _moveSpeed:
-    _baseValue: 5
+    _baseValue: 7
     _bonusValue: 0
   _isWeaponDamageResist: 0
   _isEnemy: 1
@@ -475,7 +475,7 @@ Rigidbody:
   m_UseGravity: 1
   m_IsKinematic: 0
   m_Interpolate: 0
-  m_Constraints: 4
+  m_Constraints: 80
   m_CollisionDetection: 0
 --- !u!114 &8304448975255758522
 MonoBehaviour:
@@ -495,7 +495,8 @@ MonoBehaviour:
   _dashRange: 20
   _dashSpeed: 30
   _dashDuration: 0.3
-  _dashCooldown: 3
+  _minDashCooldown: 2
+  _maxDashCooldown: 5
 --- !u!114 &1628152751293702841
 MonoBehaviour:
   m_ObjectHideFlags: 0

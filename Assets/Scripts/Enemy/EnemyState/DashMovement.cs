@@ -7,7 +7,10 @@ public class DashMovement : WalkMovement
     [SerializeField] private float _dashRange = 5f;
     [SerializeField] private float _dashSpeed = 15f;
     [SerializeField] private float _dashDuration = 0.3f;
-    [SerializeField] private float _dashCooldown = 3f;
+
+    [Header("Random Dash Cooldown")]
+    [SerializeField] private float _minDashCooldown = 2f;
+    [SerializeField] private float _maxDashCooldown = 5f;
 
     private float _dashTimer;
     private float _nextDashTime;
@@ -25,13 +28,9 @@ public class DashMovement : WalkMovement
             return;
         }
 
-        float distance = Vector3.Distance(
-            transform.position,
-            target.position
-        );
+        float distance = Vector3.Distance(transform.position, target.position);
 
-        if (distance <= _dashRange &&
-            Time.time >= _nextDashTime)
+        if (distance <= _dashRange && Time.time >= _nextDashTime)
         {
             StartDash(target);
             return;
@@ -52,7 +51,7 @@ public class DashMovement : WalkMovement
 
         _isDashing = true;
         _dashTimer = _dashDuration;
-        _nextDashTime = Time.time + _dashCooldown;
+        _nextDashTime = Time.time + Random.Range(_minDashCooldown, _maxDashCooldown);
 
         RotateTowards(_dashDirection);
         UpdateDash();
@@ -65,9 +64,7 @@ public class DashMovement : WalkMovement
         _rb.linearVelocity = new Vector3(_dashDirection.x * _dashSpeed, _rb.linearVelocity.y, _dashDirection.z * _dashSpeed);
 
         if (_dashTimer <= 0f)
-        {
             _isDashing = false;
-        }
     }
 
     public override void StopMovement()

@@ -10,7 +10,8 @@ public class ProjectileCombat : EnemyCombat
     [Header("Attack Settings")]
     [SerializeField] private float _attackRange = 10f;
     [SerializeField] private float _attackDamage = 10f;
-    [SerializeField] private float _attackCooldown = 2f;
+    [SerializeField] private float _minAttackCooldown = 1.5f;
+    [SerializeField] private float _maxAttackCooldown = 3.5f;
     [SerializeField] private float _projectileSpeed = 15f;
     [SerializeField] private float _projectileLifetime = 5f;
 
@@ -24,10 +25,7 @@ public class ProjectileCombat : EnemyCombat
         if (target == null)
             return false;
 
-        return Vector3.Distance(
-            transform.position,
-            target.position
-        ) <= _attackRange;
+        return Vector3.Distance(transform.position, target.position) <= _attackRange;
     }
 
     public override void Attack(Transform target)
@@ -40,7 +38,6 @@ public class ProjectileCombat : EnemyCombat
         Transform spawnPoint = _firePoint != null ? _firePoint : transform;
 
         Vector3 targetPosition = target.position + Vector3.up * _aimHeight;
-
         Vector3 direction = (targetPosition - spawnPoint.position).normalized;
 
         GameObject projectileObject = Instantiate(_projectilePrefab, spawnPoint.position, Quaternion.LookRotation(direction));
@@ -54,6 +51,6 @@ public class ProjectileCombat : EnemyCombat
             enemyProjectile.Initialize(direction, owner, _attackDamage, _projectileSpeed, _projectileLifetime);
         }
 
-        _nextAttackTime = Time.time + _attackCooldown;
+        _nextAttackTime = Time.time + Random.Range(_minAttackCooldown, _maxAttackCooldown);
     }
 }

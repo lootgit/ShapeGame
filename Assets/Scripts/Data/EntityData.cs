@@ -52,13 +52,15 @@ public class EntityData : MonoBehaviour
     // }
 
 
+    public event Action<EntityData> OnDeath;
+
     public virtual void Dead()
     {
         if (_isEnemy)
         {
+            OnDeath?.Invoke(this);
             gameObject.SetActive(false);
         }
-
     }
 
     public void TakeDamage(float weaponDamage)

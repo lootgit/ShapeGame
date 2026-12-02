@@ -43,7 +43,8 @@ public class RoomGenerator : MonoBehaviour
 
     [Header("Room Prefabs")]
     [SerializeField] private bool _generatePrefabs = true;
-    [SerializeField] private RoomInstance _roomPrefab;
+    [SerializeField] private RoomInstance _startRoomPrefab;
+    [SerializeField] private RoomInstance _combatRoomPrefab;
     [SerializeField] private Transform _generatedRoot;
 
     private readonly Dictionary<Vector2Int, RoomInstance> _roomInstances = new();
@@ -674,11 +675,12 @@ public class RoomGenerator : MonoBehaviour
     }
 
 
+    
     private void BuildRooms()
     {
-        if (_roomPrefab == null)
+        if (_startRoomPrefab == null || _combatRoomPrefab == null)
         {
-            Debug.LogError("Room prefab is not assigned!");
+            Debug.LogError("Start Room or Combat Room prefab is missing!");
             return;
         }
 
@@ -706,6 +708,8 @@ public class RoomGenerator : MonoBehaviour
         GenerateAdjacentRooms(Vector2Int.zero);
     }
 
+
+
     private void SpawnRoom(Vector2Int position)
     {
         if (_roomInstances.ContainsKey(position))
@@ -716,14 +720,28 @@ public class RoomGenerator : MonoBehaviour
         if (room == null)
             return;
 
+        RoomInstance prefab = room._roomType switch
+        {
+            RoomType.Start => _startRoomPrefab,
+            RoomType.Combat => _combatRoomPrefab,
+            _ => _combatRoomPrefab
+        };
+
+        if (prefab == null)
+        {
+            Debug.LogError($"Missing prefab for room type: {room._roomType}");
+            return;
+        }
+
         Vector3 worldPosition = transform.position + new Vector3(position.x * _roomSize.x, _gridHeight, position.y * _roomSize.y);
 
-        RoomInstance instance = Instantiate(_roomPrefab, worldPosition, Quaternion.identity, _generatedRoot);
+        RoomInstance instance = Instantiate(prefab, worldPosition, Quaternion.identity, _generatedRoot);
 
         instance.Configure(room);
 
         _roomInstances.Add(position, instance);
     }
+
 
     public void GenerateAdjacentRooms(Vector2Int centerPosition)
     {
